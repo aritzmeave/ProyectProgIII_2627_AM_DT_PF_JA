@@ -24,8 +24,8 @@ public class RendererCartelera extends JLabel implements TableCellRenderer {
     private static final long serialVersionUID = 1L;
 
     private ModeloTablaSesiones modelo;
-    public static final int ANCHO_CARTEL = 60;
-    public static final int ALTO_CARTEL = 90;
+    public static final int ANCHO_CARTEL = 75;
+    public static final int ALTO_CARTEL = 105;
     private static final String CARPETA_CARTELES = "/images/carteles/";
     public static final int TAMANO_EDAD = 50;
     private static final String CARPETA_EDADES = "/images/clasificacion/";

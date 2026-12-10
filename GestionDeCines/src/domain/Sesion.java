@@ -100,20 +100,38 @@ public class Sesion {
         return plazasMovilidad[numero];
     }
 
+
     public int getNumOcupadas() {
+
         int contador = 0;
+
+        // Contar butacas normales y VIP
         for (int f = 0; f < sala.getFilas(); f++) {
             for (int c = 0; c < sala.getColumnas(); c++) {
+
                 if (butacas[f][c].getEstado() == EstadoButaca.OCUPADA) {
                     contador++;
                 }
             }
         }
+
+        // Contar las plazas PMR
+        for (int i = 0; i < NUM_PLAZAS_MOVILIDAD; i++) {
+
+            if (plazasMovilidad[i].getEstado() == EstadoButaca.OCUPADA) {
+                contador++;
+            }
+        }
+
         return contador;
     }
 
+
     public double getPorcentajeOcupacion() {
-        return getNumOcupadas() * 100.0 / sala.getCapacidad();
+
+        int capacidadTotal = sala.getCapacidad() + NUM_PLAZAS_MOVILIDAD;
+
+        return getNumOcupadas() * 100.0 / capacidadTotal;
     }
 
     @Override

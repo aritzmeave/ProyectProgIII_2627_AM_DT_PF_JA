@@ -18,7 +18,7 @@ public class EntradasBD {
      * Si falla una, se deshacen todas con rollback().
      */
     public static boolean guardarEntradas(Sesion sesion, ArrayList<Butaca> listaButacas) {
-        String sql = "INSERT INTO ENTRADA (id_sesion, fila, columna, precio) VALUES (?, ?, ?, ?)";
+    	String sql = "INSERT INTO ENTRADA (id_sesion, fila, columna, precio, fecha_compra) VALUES (?, ?, ?, ?, ?)";
         Connection con = GestorBD.getConexion();
 
         if (con == null) {
@@ -34,11 +34,12 @@ public class EntradasBD {
 
             try (PreparedStatement pst = con.prepareStatement(sql)) {
                 for (Butaca butaca : listaButacas) {
-                    pst.setInt(1, sesion.getId());
-                    pst.setInt(2, butaca.getFila());
-                    pst.setInt(3, butaca.getColumna());
-                    pst.setDouble(4, sesion.getPrecio());
-                    pst.executeUpdate();
+                	pst.setInt(1, sesion.getId());
+                	pst.setInt(2, butaca.getFila());
+                	pst.setInt(3, butaca.getColumna());
+                	pst.setDouble(4, sesion.getPrecio());
+                	pst.setString(5, java.time.LocalDate.now().toString());
+                	pst.executeUpdate();
                 }
             }
 
@@ -77,7 +78,7 @@ public class EntradasBD {
                    + "FROM ENTRADA e "
                    + "JOIN SESION s ON e.id_sesion = s.id "
                    + "JOIN PELICULA p ON s.id_pelicula = p.id "
-                   + "JOIN SALA sa ON s.id_sala = sa.id "
+                   + "JOIN SALA sa ON s.num_sala = sa.numero "
                    + "ORDER BY e.id DESC";
 
         Connection con = GestorBD.getConexion();

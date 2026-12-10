@@ -140,32 +140,46 @@ public class ConsultasBD {
 	    return sesiones;
 	}
 	
-	public static void obtenerButacasOcupadas(Sesion sesion) throws SQLException {
 
-	    Connection con = GestorBD.getConexion();
+    public static void obtenerButacasOcupadas(Sesion sesion) throws SQLException {
 
-	    String sql = "SELECT fila, columna FROM ENTRADA WHERE id_sesion = ?";
+        Connection con = GestorBD.getConexion();
 
-	    try (PreparedStatement ps = con.prepareStatement(sql)) {
+        String sql = "SELECT fila, columna FROM ENTRADA WHERE id_sesion = ?";
 
-	        ps.setInt(1, sesion.getId());
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-	        try (ResultSet rs = ps.executeQuery()) {
+            ps.setInt(1, sesion.getId());
 
-	            while (rs.next()) {
+            try (ResultSet rs = ps.executeQuery()) {
 
-	                int fila = rs.getInt("fila");
-	                int columna = rs.getInt("columna");
+                while (rs.next()) {
 
-	                sesion.getButaca(fila, columna).setEstado(EstadoButaca.OCUPADA);
-	            }
-	        }
-	    }
-	}
+                    int fila = rs.getInt("fila");
+                    int columna = rs.getInt("columna");
+
+                    if (fila == Sesion.FILA_MOVILIDAD) {
+
+                        // Las plazas PMR están en un array independiente
+                        if (columna >= 0 && columna < Sesion.NUM_PLAZAS_MOVILIDAD) {
+                            sesion.getPlazaMovilidad(columna).setEstado(EstadoButaca.OCUPADA);
+                        }
+
+                    } else if (fila >= 0 && fila < sesion.getSala().getFilas()
+                            && columna >= 0 && columna < sesion.getSala().getColumnas()) {
+
+                        // Butacas normales y VIP
+                        sesion.getButaca(fila, columna).setEstado(EstadoButaca.OCUPADA);
+
+                    }
+                }
+            }
+        }
+    }
+
 	
-
-    //IAG (herramienta: ChatGPT)
-    //SIN CAMBIOS
+	
+	
     public static ArrayList<Object[]> obtenerInformeVentas() throws SQLException {
 
         ArrayList<Object[]> informe = new ArrayList<>();
