@@ -142,8 +142,50 @@ public class DialogoPelicula extends JDialog {
         txtDirector.addKeyListener(teclado);
         txtFecha.addKeyListener(teclado);
     }
+    
 
-private void guardar() {
+
+    public DialogoPelicula(JFrame padre, DatosParaCines datos,
+            Sesion sesion) {
+
+        this(padre, datos);
+
+        peliculaEditar = sesion.getPelicula();
+
+        setTitle("Editar película");
+
+
+        txtTitulo.setText(peliculaEditar.getTitulo());
+        txtDirector.setText(peliculaEditar.getDirector());
+        spDuracion.setValue(peliculaEditar.getDuracion());
+
+        cbGenero.setSelectedItem(peliculaEditar.getGenero());
+        cbClasificacion.setSelectedItem(
+                peliculaEditar.getClasificacion());
+
+        txtFecha.setText(sesion.getFecha());
+        cbHora.setSelectedItem(sesion.getHora());
+
+        for (int i = 0; i < cbSala.getItemCount(); i++) {
+
+            if (cbSala.getItemAt(i).getNumero()
+                    == sesion.getSala().getNumero()) {
+
+                cbSala.setSelectedIndex(i);
+                break;
+            }
+        }
+
+
+        cbSala.setEnabled(false);
+        cbHora.setEnabled(false);
+        txtFecha.setEditable(false);
+    }
+
+
+
+
+    private void guardar() {
 
         try {
 
@@ -158,7 +200,6 @@ private void guardar() {
                     (Clasificacion) cbClasificacion.getSelectedItem();
 
             Sala sala = (Sala) cbSala.getSelectedItem();
-
             String hora = (String) cbHora.getSelectedItem();
             String fecha = txtFecha.getText().trim();
 
@@ -166,7 +207,6 @@ private void guardar() {
                 throw new IllegalArgumentException(
                         "La fecha no puede estar vacía.");
             }
-
 
             Connection conexion = GestorBD.getConexion();
 
@@ -176,10 +216,32 @@ private void guardar() {
             }
 
 
+            if (peliculaEditar != null) {
+
+                Pelicula modificada = new Pelicula(
+                        peliculaEditar.getId(),
+                        titulo,
+                        director,
+                        duracion,
+                        genero,
+                        clasificacion,
+                        peliculaEditar.getCartel());
+
+                PeliculasBD.modificarPelicula(modificada);
+
+                actualizarMemoria(modificada);
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Película modificada correctamente");
+
+                dispose();
+                return;
+            }
+
 
             int idPelicula = PeliculasBD.siguienteIdPelicula();
             int idSesion = PeliculasBD.siguienteIdSesion();
-
 
             Pelicula pelicula = new Pelicula(
                     idPelicula,
@@ -188,7 +250,6 @@ private void guardar() {
                     duracion,
                     genero,
                     clasificacion);
-
 
             double precio = 7.50;
 
@@ -224,7 +285,6 @@ private void guardar() {
                 conexion.setAutoCommit(true);
             }
 
-            // Actualizamos las listas de la aplicacion
 
             datos.getPeliculas().add(pelicula);
             datos.getSesiones().add(sesion);
@@ -251,6 +311,38 @@ private void guardar() {
                             + ex.getMessage(),
                     "Error de base de datos",
                     JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void actualizarMemoria(Pelicula modificada) {
+
+        for (Pelicula p : datos.getPeliculas()) {
+
+            if (p.getId() == modificada.getId()) {
+
+                p.setTitulo(modificada.getTitulo());
+                p.setDirector(modificada.getDirector());
+                p.setDuracion(modificada.getDuracion());
+                p.setGenero(modificada.getGenero());
+                p.setClasificacion(
+                        modificada.getClasificacion());
+            }
+        }
+
+
+        for (Sesion sesion : datos.getSesiones()) {
+
+            Pelicula p = sesion.getPelicula();
+
+            if (p.getId() == modificada.getId()) {
+
+                p.setTitulo(modificada.getTitulo());
+                p.setDirector(modificada.getDirector());
+                p.setDuracion(modificada.getDuracion());
+                p.setGenero(modificada.getGenero());
+                p.setClasificacion(
+                        modificada.getClasificacion());
+            }
         }
     }
 }
