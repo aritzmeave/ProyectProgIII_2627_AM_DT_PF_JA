@@ -17,6 +17,16 @@ import javax.swing.JPanel;
 import db.GestorBD;
 import domain.DatosParaCines;
 
+
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+
+import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
+
+import domain.Sesion;
+
+
 public class VentanaPrincipal extends JFrame {
     private static final long serialVersionUID = 1L;
 
@@ -53,8 +63,11 @@ public class VentanaPrincipal extends JFrame {
         menuArchivo.add(itemSalir);
 
         JMenu menuPeliculas = new JMenu("Peliculas");
-        JMenuItem itemNuevaPelicula = new JMenuItem("Nueva pelicula");
-        menuPeliculas.add(itemNuevaPelicula);
+        JMenuItem itemEditarPelicula =
+                new JMenuItem("Editar película");
+
+        menuPeliculas.add(itemEditarPelicula);
+
 
 
 		JMenu menuAyuda = new JMenu("Ayuda");
@@ -75,6 +88,7 @@ public class VentanaPrincipal extends JFrame {
 
         panelCentral = new JPanel(new BorderLayout());
         cartelera = new PanelCartelera(datos.getSesiones());
+        prepararClicDerecho();
         panelCentral.add(cartelera, BorderLayout.CENTER);
         add(panelCentral, BorderLayout.CENTER);
 
@@ -88,6 +102,7 @@ public class VentanaPrincipal extends JFrame {
         itemRestablecer.addActionListener(e -> restablecerDatos());
         itemSalir.addActionListener(e -> confirmarSalida());
         itemNuevaPelicula.addActionListener(e -> nuevaPelicula());
+        itemEditarPelicula.addActionListener(e -> editarPelicula());
         itemAcercaDe.addActionListener(e -> acercaDe());
 
         itemInformeVentas.addActionListener(e -> {
@@ -131,6 +146,43 @@ public class VentanaPrincipal extends JFrame {
             cartelera.actualizarTabla();
         }
     }
+
+    private void editarPelicula() {
+        Sesion sesion = cartelera.getSesionSeleccionada();
+        if (sesion == null) {
+            JOptionPane.showMessageDialog(
+                    this, "Selecciona una sesión para editar su película");
+            return;
+        }
+
+    private void prepararClicDerecho() {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem editar = new JMenuItem("Editar película");
+        editar.addActionListener(e -> editarPelicula());
+        menu.add(editar);
+        cartelera.getTabla().setComponentPopupMenu(menu);
+        cartelera.getTabla().addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (SwingUtilities.isRightMouseButton(e)) {
+                    int fila = cartelera.getTabla()
+                            .rowAtPoint(e.getPoint());
+                    if (fila >= 0) {
+                        cartelera.getTabla()
+                                .setRowSelectionInterval(fila, fila);
+                    }
+                }
+            }
+        });
+    }
+
+        DialogoPelicula dialogo =
+                new DialogoPelicula(this, datos, sesion);
+        dialogo.setVisible(true);
+        cartelera.actualizarTabla();
+        actualizarResumen();
+    }
+
 
     private void acercaDe() {
         JOptionPane.showMessageDialog(this, "Gestion de Cines\nProyecto de Programación III",
