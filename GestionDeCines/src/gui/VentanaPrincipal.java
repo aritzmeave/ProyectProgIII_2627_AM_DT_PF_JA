@@ -1,6 +1,9 @@
 package gui;
 
 import java.awt.BorderLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.sql.SQLException;
 
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -10,12 +13,11 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+
+import db.GestorBD;
 import domain.DatosParaCines;
 
-public class VentanaPrincipal<DatosParaCiness> extends JFrame {
+public class VentanaPrincipal extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private DatosParaCines datos;
@@ -23,7 +25,7 @@ public class VentanaPrincipal<DatosParaCiness> extends JFrame {
     private PanelCartelera cartelera;
     private JLabel lblResumen;
     private JLabel lblReloj;
- 
+
     public VentanaPrincipal(DatosParaCines datos) {
         this.datos = datos;
 
@@ -32,27 +34,39 @@ public class VentanaPrincipal<DatosParaCiness> extends JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 
-	    addWindowListener(new WindowAdapter() {
-	
-	        @Override
-	        public void windowClosing(WindowEvent e) {
-	            confirmarSalida();
-	        }
-	    });
-	    
+        addWindowListener(new WindowAdapter() {
+
+            @Override
+            public void windowClosing(WindowEvent e) {
+                confirmarSalida();
+            }
+        });
+
         JMenuBar barraMenu = new JMenuBar();
 
         JMenu menuArchivo = new JMenu("Archivo");
+        // Opción para volver a dejar los datos como al principio
+        JMenuItem itemRestablecer = new JMenuItem("Restablecer datos");
         JMenuItem itemSalir = new JMenuItem("Salir");
+        menuArchivo.add(itemRestablecer);
+        menuArchivo.addSeparator();
         menuArchivo.add(itemSalir);
 
         JMenu menuPeliculas = new JMenu("Peliculas");
         JMenuItem itemNuevaPelicula = new JMenuItem("Nueva pelicula");
         menuPeliculas.add(itemNuevaPelicula);
 
-        JMenu menuAyuda = new JMenu("Ayuda");
-        JMenuItem itemAcercaDe = new JMenuItem("Acerca de");
-        menuAyuda.add(itemAcercaDe);
+
+		JMenu menuAyuda = new JMenu("Ayuda");
+		
+		JMenuItem itemAcercaDe = new JMenuItem("Acerca de");
+		
+		JMenuItem itemInformeVentas = new JMenuItem("Informe de ventas");
+		
+		menuAyuda.add(itemAcercaDe);
+		
+		menuAyuda.add(itemInformeVentas);
+
 
         barraMenu.add(menuArchivo);
         barraMenu.add(menuPeliculas);
@@ -71,9 +85,19 @@ public class VentanaPrincipal<DatosParaCiness> extends JFrame {
         panelInferior.add(lblReloj, BorderLayout.EAST);
         add(panelInferior, BorderLayout.SOUTH);
 
+        itemRestablecer.addActionListener(e -> restablecerDatos());
         itemSalir.addActionListener(e -> confirmarSalida());
         itemNuevaPelicula.addActionListener(e -> nuevaPelicula());
         itemAcercaDe.addActionListener(e -> acercaDe());
+
+        itemInformeVentas.addActionListener(e -> {
+
+            VentanaInformeVentas ventana = new VentanaInformeVentas();
+
+            ventana.setVisible(true);
+
+        });
+
 
         actualizarResumen();
 
@@ -98,36 +122,61 @@ public class VentanaPrincipal<DatosParaCiness> extends JFrame {
         return datos;
     }
 
-  private void nuevaPelicula() {
+    private void nuevaPelicula() {
+        DialogoPelicula dialogo = new DialogoPelicula(this, datos);
+        dialogo.setVisible(true);
+        actualizarResumen();
 
-      DialogoPelicula dialogo = new DialogoPelicula(this, datos);
-
-      dialogo.setVisible(true);
-
-      actualizarResumen();
-
-      if (cartelera != null) {
-          cartelera.actualizarTabla();
-      }
-  }
-    
+        if (cartelera != null) {
+            cartelera.actualizarTabla();
+        }
+    }
 
     private void acercaDe() {
         JOptionPane.showMessageDialog(this, "Gestion de Cines\nProyecto de Programación III",
                 "Acerca de", JOptionPane.INFORMATION_MESSAGE);
     }
-    
-  private void confirmarSalida() {
 
-      int respuesta = JOptionPane.showConfirmDialog(
-              this,
-              "¿Seguro que quieres salir?",
-              "Confirmar salida",
-              JOptionPane.YES_NO_OPTION
-      );
+    // Pregunta al usuario y, si acepta, borra todo de la base de datos y carga los datos de prueba
+    private void restablecerDatos() {
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "Se borrarán las compras y las películas nuevas,\n"
+                        + "y se volverán a cargar los datos de prueba.\n\n¿Quieres continuar?",
+                "Restablecer datos", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 
-      if (respuesta == JOptionPane.YES_OPTION) {
-          System.exit(0);
-      }
-  }
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            GestorBD.restablecerDatos();
+
+            // Volvemos a crear los datos y la cartelera para que la pantalla muestre lo nuevo
+            datos = new DatosParaCines();
+            cartelera = new PanelCartelera(datos.getSesiones());
+            setCartelera(cartelera);
+            actualizarResumen();
+
+            JOptionPane.showMessageDialog(this, "Los datos se han restablecido correctamente.",
+                    "Restablecer datos", JOptionPane.INFORMATION_MESSAGE);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "No se han podido restablecer los datos:\n" + e.getMessage(),
+                    "Error de base de datos", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void confirmarSalida() {
+        int respuesta = JOptionPane.showConfirmDialog(
+                this,
+                "¿Seguro que quieres salir?",
+                "Confirmar salida",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (respuesta == JOptionPane.YES_OPTION) {
+            GestorBD.desconectar(); // cerramos la base de datos antes de salir
+            System.exit(0);
+        }
+    }
 }
