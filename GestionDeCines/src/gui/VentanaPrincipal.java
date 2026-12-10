@@ -254,7 +254,6 @@ public class VentanaPrincipal extends JFrame {
                 "Acerca de", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // Pregunta al usuario y, si acepta, borra todo de la base de datos y carga los datos de prueba
     private void restablecerDatos() {
         int respuesta = JOptionPane.showConfirmDialog(this,
                 "Se borrarán las compras y las películas nuevas,\n"
@@ -268,7 +267,6 @@ public class VentanaPrincipal extends JFrame {
         try {
             GestorBD.restablecerDatos();
 
-            // Volvemos a crear los datos y la cartelera para que la pantalla muestre lo nuevo
             datos = new DatosParaCines();
             cartelera = new PanelCartelera(datos.getSesiones());
             prepararClicDerecho();
@@ -294,7 +292,7 @@ public class VentanaPrincipal extends JFrame {
         );
 
         if (respuesta == JOptionPane.YES_OPTION) {
-            GestorBD.desconectar(); // cerramos la base de datos antes de salir
+            GestorBD.desconectar(); 
             System.exit(0);
         }
     }
