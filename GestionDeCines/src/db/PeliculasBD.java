@@ -1,8 +1,6 @@
 
 package db;
 
-// IAG (herramienta: ChatGPT)
-// ADAPTADO al proyecto GestionDeCines
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,7 +12,6 @@ import domain.Sesion;
 
 public class PeliculasBD {
 
-    // Añadir una película a la base de datos
     public static void insertarPelicula(Pelicula pelicula)
             throws SQLException {
 
@@ -38,7 +35,7 @@ public class PeliculasBD {
         }
     }
 
-    // Añadir una sesión de una película
+
     public static void insertarSesion(Sesion sesion)
             throws SQLException {
 
@@ -61,7 +58,6 @@ public class PeliculasBD {
         }
     }
 
-    // Modificar los datos de una película existente
     public static void modificarPelicula(Pelicula pelicula)
             throws SQLException {
 
@@ -86,7 +82,6 @@ public class PeliculasBD {
         }
     }
 
-    // Borrar una película usando su identificador
     public static void borrarPelicula(int id)
             throws SQLException {
 
@@ -102,7 +97,7 @@ public class PeliculasBD {
         }
     }
 
-    // Buscar un identificador libre para una película nueva
+ 
     public static int siguienteIdPelicula()
             throws SQLException {
 
@@ -118,7 +113,7 @@ public class PeliculasBD {
         }
     }
 
-    // Buscar un identificador libre para una sesión nueva
+ 
     public static int siguienteIdSesion()
             throws SQLException {
 
