@@ -113,6 +113,7 @@ public class PeliculasBD {
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
+            rs.next();
             return rs.getInt(1);
         }
     }
@@ -128,6 +129,7 @@ public class PeliculasBD {
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
+            rs.next();
             return rs.getInt(1);
         }
     }
