@@ -25,6 +25,13 @@ import domain.Pelicula;
 import domain.Sala;
 import domain.Sesion;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+
+import db.GestorBD;
+import db.PeliculasBD;
+
+
 public class DialogoPelicula extends JDialog {
 
     private static final long serialVersionUID = 1L;
