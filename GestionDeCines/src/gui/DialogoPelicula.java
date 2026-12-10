@@ -142,7 +142,7 @@ public class DialogoPelicula extends JDialog {
         txtFecha.addKeyListener(teclado);
     }
 
-    private void guardar() {
+private void guardar() {
 
         try {
 
@@ -159,7 +159,6 @@ public class DialogoPelicula extends JDialog {
             Sala sala = (Sala) cbSala.getSelectedItem();
 
             String hora = (String) cbHora.getSelectedItem();
-
             String fecha = txtFecha.getText().trim();
 
             if (fecha.isEmpty()) {
@@ -167,8 +166,19 @@ public class DialogoPelicula extends JDialog {
                         "La fecha no puede estar vacía.");
             }
 
-            int idPelicula = datos.getPeliculas().size() + 1;
-            int idSesion = datos.getSesiones().size() + 1;
+
+            Connection conexion = GestorBD.getConexion();
+
+            if (conexion == null || conexion.isClosed()) {
+                throw new SQLException(
+                        "No hay conexión con la base de datos.");
+            }
+
+
+
+            int idPelicula = PeliculasBD.siguienteIdPelicula();
+            int idSesion = PeliculasBD.siguienteIdSesion();
+
 
             Pelicula pelicula = new Pelicula(
                     idPelicula,
@@ -177,6 +187,7 @@ public class DialogoPelicula extends JDialog {
                     duracion,
                     genero,
                     clasificacion);
+
 
             double precio = 7.50;
 
@@ -191,6 +202,28 @@ public class DialogoPelicula extends JDialog {
                     fecha,
                     hora,
                     precio);
+
+
+            conexion.setAutoCommit(false);
+
+            try {
+
+                PeliculasBD.insertarPelicula(pelicula);
+                PeliculasBD.insertarSesion(sesion);
+
+                conexion.commit();
+
+            } catch (SQLException ex) {
+
+                conexion.rollback();
+                throw ex;
+
+            } finally {
+
+                conexion.setAutoCommit(true);
+            }
+
+            // Actualizamos las listas de la aplicacion
 
             datos.getPeliculas().add(pelicula);
             datos.getSesiones().add(sesion);
@@ -207,6 +240,15 @@ public class DialogoPelicula extends JDialog {
                     this,
                     ex.getMessage(),
                     "Datos incorrectos",
+                    JOptionPane.ERROR_MESSAGE);
+
+        } catch (SQLException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al guardar la película:\n"
+                            + ex.getMessage(),
+                    "Error de base de datos",
                     JOptionPane.ERROR_MESSAGE);
         }
     }
