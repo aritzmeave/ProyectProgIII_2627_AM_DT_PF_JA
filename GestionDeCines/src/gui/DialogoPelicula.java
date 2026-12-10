@@ -37,6 +37,7 @@ public class DialogoPelicula extends JDialog {
     private static final long serialVersionUID = 1L;
 
     private DatosParaCines datos;
+    private Pelicula peliculaEditar;
 
     private JTextField txtTitulo;
     private JTextField txtDirector;
