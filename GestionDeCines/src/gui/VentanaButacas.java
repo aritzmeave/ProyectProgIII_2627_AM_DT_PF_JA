@@ -1,5 +1,3 @@
-//IAG (herramienta: Gemini)
-//ADAPTADO (integración de DialogoPago manteniendo intacto el diseño de IconoButaca, VIP, leyenda y plazas PMR)
 package gui;
 
 import java.awt.BorderLayout;
@@ -24,6 +22,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.Border;
 
+import db.EntradasBD;
 import domain.Butaca;
 import domain.DatosParaCines;
 import domain.EstadoButaca;
@@ -268,7 +267,6 @@ public class VentanaButacas extends JFrame {
     }
 
     public void tiempoAgotado() {
-        // Si estaba abierta la pasarela de pago cuando se acabó el tiempo, la cerramos automáticamente
         if (dialogoPago != null && dialogoPago.isVisible()) {
             dialogoPago.dispose();
         }
@@ -282,7 +280,14 @@ public class VentanaButacas extends JFrame {
     }
 
     private void confirmarCompra() {
-        int seleccionadas = contarSeleccionadas();
+        ArrayList<Butaca> listaSeleccionadas = new ArrayList<>();
+        for (Butaca butaca : butacas) {
+            if (butaca.getEstado() == EstadoButaca.SELECCIONADA) {
+                listaSeleccionadas.add(butaca);
+            }
+        }
+
+        int seleccionadas = listaSeleccionadas.size();
 
         if (seleccionadas == 0) {
             JOptionPane.showMessageDialog(this, "Debes seleccionar al menos una butaca.", "Aviso",
@@ -292,20 +297,23 @@ public class VentanaButacas extends JFrame {
 
         double total = seleccionadas * sesion.getPrecio();
 
-        // 1. Abrimos la ventana modal de pago antes de confirmar la compra
+        // 1. Abrimos la pasarela de pago modal
         dialogoPago = new DialogoPago(this, seleccionadas, total);
         dialogoPago.setVisible(true);
 
-        // 2. Si el usuario cerró/canceló la ventana de pago (o expiró el tiempo), no ocupamos las butacas
         if (!dialogoPago.isPagoRealizado()) {
             return;
         }
 
-        // 3. Si el pago se completó con éxito, pasamos las butacas a OCUPADA
-        for (Butaca butaca : butacas) {
-            if (butaca.getEstado() == EstadoButaca.SELECCIONADA) {
-                butaca.setEstado(EstadoButaca.OCUPADA);
-            }
+        // 2. Guardamos en la base de datos con transacción
+        boolean guardadoOK = EntradasBD.guardarEntradas(sesion, listaSeleccionadas);
+        if (!guardadoOK) {
+            return;
+        }
+
+        // 3. Marcamos como OCUPADA y paramos el temporizador
+        for (Butaca butaca : listaSeleccionadas) {
+            butaca.setEstado(EstadoButaca.OCUPADA);
         }
 
         if (hilo != null && hilo.isAlive()) {
@@ -314,7 +322,7 @@ public class VentanaButacas extends JFrame {
 
         pintarButacas();
 
-        String mensaje = String.format("Pago completado con éxito.\n%d %s: %.2f €",
+        String mensaje = String.format("Pago completado y guardado en BD.\n%d %s: %.2f €",
                 seleccionadas,
                 (seleccionadas == 1 ? "entrada" : "entradas"),
                 total);

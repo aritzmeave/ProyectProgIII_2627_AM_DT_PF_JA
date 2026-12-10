@@ -37,13 +37,12 @@ public class DialogoPago extends JDialog {
     private boolean pagoRealizado = false;
 
     public DialogoPago(JFrame padre, int numEntradas, double total) {
-        super(padre, "Pasarela de Pago", true); // true = modal
+        super(padre, "Pasarela de Pago", true);
         setSize(420, 330);
         setLocationRelativeTo(padre);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
 
-        // 1. ARRIBA: Resumen del importe a pagar
         String textoResumen = String.format("Total a pagar (%d %s): %.2f €",
                 numEntradas, (numEntradas == 1 ? "entrada" : "entradas"), total);
         JLabel lblResumen = new JLabel(textoResumen, SwingConstants.CENTER);
@@ -53,7 +52,6 @@ public class DialogoPago extends JDialog {
         lblResumen.setBorder(BorderFactory.createEmptyBorder(12, 10, 12, 10));
         add(lblResumen, BorderLayout.NORTH);
 
-        // 2. CENTRO: Formulario con GridLayout
         JPanel panelCampos = new JPanel(new GridLayout(0, 2, 8, 12));
         panelCampos.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
@@ -82,10 +80,8 @@ public class DialogoPago extends JDialog {
 
         add(panelCampos, BorderLayout.CENTER);
 
-        // Cambiar campos activos según si elige Tarjeta o Bizum
         comboMetodo.addActionListener(e -> actualizarCamposPorMetodo());
 
-        // Evento de teclado: Enter para pagar, Escape para cancelar
         KeyAdapter listenerTeclado = new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -101,7 +97,6 @@ public class DialogoPago extends JDialog {
         txtCaducidad.addKeyListener(listenerTeclado);
         txtCvv.addKeyListener(listenerTeclado);
 
-        // 3. ABAJO: Botones Pagar y Cancelar
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 10));
         JButton btnCancelar = new JButton("Cancelar");
         JButton btnPagar = new JButton("Pagar ahora");
@@ -136,14 +131,14 @@ public class DialogoPago extends JDialog {
 
     private void procesarPago() {
         String titular = txtTitular.getText().trim();
-        String numero = txtNumero.getText().replaceAll("\\s+", ""); // Quita espacios
+        String numero = txtNumero.getText().replaceAll("\\s+", "");
 
         if (titular.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Introduce el nombre del titular.", "Datos incompletos", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        if (comboMetodo.getSelectedIndex() == 0) { // Validación de Tarjeta
+        if (comboMetodo.getSelectedIndex() == 0) {
             String caducidad = txtCaducidad.getText().trim();
             String cvv = new String(txtCvv.getPassword()).trim();
 
@@ -159,7 +154,7 @@ public class DialogoPago extends JDialog {
                 JOptionPane.showMessageDialog(this, "El código CVV debe tener 3 dígitos numéricos.", "Datos incorrectos", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-        } else { // Validación de Bizum
+        } else {
             if (!numero.matches("\\d{9}")) {
                 JOptionPane.showMessageDialog(this, "El número de teléfono para Bizum debe tener 9 dígitos.", "Datos incorrectos", JOptionPane.ERROR_MESSAGE);
                 return;
