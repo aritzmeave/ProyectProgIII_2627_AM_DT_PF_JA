@@ -54,7 +54,8 @@ public class GestorBD {
                 + "duracion INTEGER NOT NULL CHECK (duracion BETWEEN 1 AND 300), "
                 + "genero TEXT NOT NULL, "
                 + "clasificacion TEXT NOT NULL, "
-                + "cartel TEXT)";
+                + "cartel TEXT, "
+                + "activa INTEGER NOT NULL DEFAULT 1)"; // 1 = en cartelera, 0 = retirada"
 
         String sqlSala = "CREATE TABLE IF NOT EXISTS SALA ("
                 + "numero INTEGER PRIMARY KEY, "
@@ -92,6 +93,7 @@ public class GestorBD {
             st.executeUpdate(sqlSesion);
             st.executeUpdate(sqlEntrada);
         }
+        anadirColumnaActivaSiFalta(); //Metodo al final del codigo
     }
 
     // Devuelve true si todavía no hay ninguna película guardada
@@ -256,5 +258,26 @@ public class GestorBD {
             st.executeUpdate("DELETE FROM PELICULA");
         }
         cargarDatosIniciales();
+    }
+    
+ // Las bases de datos creadas antes de este cambio no tienen la columna "activa".
+    // Miramos las columnas de PELICULA y, si no está, la añadimos (todas quedan activas)
+    private static void anadirColumnaActivaSiFalta() throws SQLException {
+        boolean existe = false;
+
+        try (Statement st = conexion.createStatement();
+             ResultSet rs = st.executeQuery("PRAGMA table_info(PELICULA)")) {
+            while (rs.next()) {
+                if (rs.getString("name").equals("activa")) {
+                    existe = true;
+                }
+            }
+        }
+
+        if (!existe) {
+            try (Statement st = conexion.createStatement()) {
+                st.executeUpdate("ALTER TABLE PELICULA ADD COLUMN activa INTEGER NOT NULL DEFAULT 1");
+            }
+        }
     }
 }

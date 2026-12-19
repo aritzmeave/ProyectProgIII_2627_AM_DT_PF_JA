@@ -82,16 +82,32 @@ public class PeliculasBD {
         }
     }
 
-    public static void borrarPelicula(int id)
+    //Borrado logico: la película no se borra, solo se marca como retirada (activa = 0).
+    // Asi sus sesiones y sus entradas vendidas se conservan para el informe de ventas
+    public static void retirarPelicula(int id)
+            throws SQLException {
+
+        cambiarActiva(id, 0);
+    }
+
+    // Vuelve a poner en cartelera una pelicula retirada
+    public static void reactivarPelicula(int id)
+            throws SQLException {
+
+        cambiarActiva(id, 1);
+    }
+
+    private static void cambiarActiva(int id, int activa)
             throws SQLException {
 
         Connection con = GestorBD.getConexion();
 
-        String sql = "DELETE FROM PELICULA WHERE id = ?";
+        String sql = "UPDATE PELICULA SET activa = ? WHERE id = ?";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-            ps.setInt(1, id);
+            ps.setInt(1, activa);
+            ps.setInt(2, id);
 
             ps.executeUpdate();
         }
