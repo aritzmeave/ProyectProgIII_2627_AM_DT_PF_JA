@@ -1,6 +1,10 @@
 package gui;
 
 import java.awt.BorderLayout;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.SQLException;
@@ -13,35 +17,33 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-
-import db.GestorBD;
-import domain.DatosParaCines;
-
-
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-
-import db.PeliculasBD;
-import domain.Pelicula;
 import javax.swing.JPopupMenu;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+import db.GestorBD;
+import db.PeliculasBD;
+import domain.DatosParaCines;
+import domain.Pelicula;
 import domain.Sesion;
+import domain.Usuario;
 
-
+//Ventana de películas retiradas y acceso al historial de compras)
 public class VentanaPrincipal extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private DatosParaCines datos;
+    private Usuario usuario;          //quién ha iniciado sesión
     private JPanel panelCentral;
     private PanelCartelera cartelera;
     private JLabel lblResumen;
+    private JLabel lblUsuario;
     private JLabel lblReloj;
+    private HiloReloj hiloReloj;      //lo guardamos para poder pararlo al cerrar sesión
 
-    public VentanaPrincipal(DatosParaCines datos) {
+    public VentanaPrincipal(DatosParaCines datos, Usuario usuario) {
         this.datos = datos;
+        this.usuario = usuario;
 
         setTitle("Gestion de Cines");
         setSize(1000, 650);
@@ -56,35 +58,51 @@ public class VentanaPrincipal extends JFrame {
             }
         });
 
+        // ----- MENÚ -----
         JMenuBar barraMenu = new JMenuBar();
+
         JMenu menuArchivo = new JMenu("Archivo");
         JMenuItem itemRestablecer = new JMenuItem("Restablecer datos");
+        JMenuItem itemCerrarSesion = new JMenuItem("Cerrar sesión");
         JMenuItem itemSalir = new JMenuItem("Salir");
-        menuArchivo.add(itemRestablecer);
-        menuArchivo.addSeparator();
-        menuArchivo.add(itemSalir);
 
-        
         JMenu menuPeliculas = new JMenu("Peliculas");
         JMenuItem itemNuevaPelicula = new JMenuItem("Nueva película");
         JMenuItem itemEditarPelicula = new JMenuItem("Editar película");
-        JMenuItem itemEliminarPelicula = new JMenuItem("Eliminar película");
-        menuPeliculas.add(itemNuevaPelicula);
-        menuPeliculas.add(itemEditarPelicula);
-        menuPeliculas.add(itemEliminarPelicula);
+        JMenuItem itemEliminarPelicula = new JMenuItem("Retirar película de cartelera");
+        JMenuItem itemRetiradas = new JMenuItem("Películas retiradas");
 
-		JMenu menuAyuda = new JMenu("Ayuda");
-		JMenuItem itemAcercaDe = new JMenuItem("Acerca de");
-		JMenuItem itemInformeVentas = new JMenuItem("Informe de ventas");
-		
-		menuAyuda.add(itemAcercaDe);
-		menuAyuda.add(itemInformeVentas);
+        JMenu menuAyuda = new JMenu("Ayuda");
+        JMenuItem itemAcercaDe = new JMenuItem("Acerca de");
+        JMenuItem itemInformeVentas = new JMenuItem("Informe de ventas");
+        JMenuItem itemHistorial = new JMenuItem("Historial de compras");
 
+        //Lo que ven todos los usuarios
+        menuArchivo.add(itemCerrarSesion);
+        menuArchivo.add(itemSalir);
+        menuAyuda.add(itemAcercaDe);
         barraMenu.add(menuArchivo);
-        barraMenu.add(menuPeliculas);
+
+        //Lo que solo ve el programador: editar películas, restablecer datos, informe e historial
+        if (usuario.isProgramador()) {
+            menuArchivo.add(itemRestablecer, 0);
+            menuArchivo.insertSeparator(1);
+
+            menuPeliculas.add(itemNuevaPelicula);
+            menuPeliculas.add(itemEditarPelicula);
+            menuPeliculas.add(itemEliminarPelicula);
+            menuPeliculas.addSeparator();
+            menuPeliculas.add(itemRetiradas);
+            barraMenu.add(menuPeliculas);
+
+            menuAyuda.add(itemInformeVentas);
+            menuAyuda.add(itemHistorial);
+        }
+
         barraMenu.add(menuAyuda);
         setJMenuBar(barraMenu);
 
+        // ----- CARTELERA -----
         panelCentral = new JPanel(new BorderLayout());
         cartelera = new PanelCartelera(datos.getSesiones());
         prepararClicDerecho();
@@ -92,26 +110,38 @@ public class VentanaPrincipal extends JFrame {
         panelCentral.add(cartelera, BorderLayout.CENTER);
         add(panelCentral, BorderLayout.CENTER);
 
+        // ----- BARRA INFERIOR: resumen, usuario y reloj -----
         JPanel panelInferior = new JPanel(new BorderLayout());
         lblResumen = new JLabel();
+        lblUsuario = new JLabel("Sesión: " + usuario, SwingConstants.CENTER);
         lblReloj = new JLabel();
         panelInferior.add(lblResumen, BorderLayout.WEST);
+        panelInferior.add(lblUsuario, BorderLayout.CENTER);
         panelInferior.add(lblReloj, BorderLayout.EAST);
         add(panelInferior, BorderLayout.SOUTH);
 
+        // ----- EVENTOS DEL MENÚ -----
         itemRestablecer.addActionListener(e -> restablecerDatos());
+        itemCerrarSesion.addActionListener(e -> cerrarSesion());
         itemSalir.addActionListener(e -> confirmarSalida());
         itemNuevaPelicula.addActionListener(e -> nuevaPelicula());
-        itemEditarPelicula.addActionListener(e -> editarPelicula());	
+        itemEditarPelicula.addActionListener(e -> editarPelicula());
         itemEliminarPelicula.addActionListener(e -> eliminarPeliculaSeleccionada());
+        itemRetiradas.addActionListener(e -> verPeliculasRetiradas());
         itemAcercaDe.addActionListener(e -> acercaDe());
 
-        itemInformeVentas.addActionListener(e -> {VentanaInformeVentas ventana = new VentanaInformeVentas();
+        itemInformeVentas.addActionListener(e -> {
+            VentanaInformeVentas ventana = new VentanaInformeVentas();
+            ventana.setVisible(true);
+        });
+
+        itemHistorial.addActionListener(e -> {
+            VentanaHistorial ventana = new VentanaHistorial(datos);
             ventana.setVisible(true);
         });
 
         actualizarResumen();
-        HiloReloj hiloReloj = new HiloReloj(lblReloj);
+        hiloReloj = new HiloReloj(lblReloj);
         hiloReloj.start();
     }
 
@@ -144,7 +174,7 @@ public class VentanaPrincipal extends JFrame {
 
     private void editarPelicula() {
         Sesion sesion = cartelera.getSesionSeleccionada();
-		
+
         if (sesion == null) {
             JOptionPane.showMessageDialog(
                     this,
@@ -160,6 +190,10 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void prepararClicDerecho() {
+        //Los clientes no pueden editar películas, así que no tienen menú de clic derecho
+        if (!usuario.isProgramador()) {
+            return;
+        }
 
         JPopupMenu menu = new JPopupMenu();
         JMenuItem editar = new JMenuItem("Editar película");
@@ -182,14 +216,13 @@ public class VentanaPrincipal extends JFrame {
         });
     }
 
-
     private void eliminarPeliculaSeleccionada() {
         Sesion sesion = cartelera.getSesionSeleccionada();
 
         if (sesion == null) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Selecciona una sesión para eliminar su película");
+                    "Selecciona una sesión para retirar su película");
             return;
         }
 
@@ -197,9 +230,10 @@ public class VentanaPrincipal extends JFrame {
 
         int respuesta = JOptionPane.showConfirmDialog(
                 this,
-                "¿Eliminar '" + pelicula.getTitulo()
-                        + "' y todas sus sesiones?",
-                "Confirmar eliminación",
+                "¿Retirar '" + pelicula.getTitulo() + "' de la cartelera?\n\n"
+                        + "Sus sesiones dejarán de mostrarse, pero sus ventas\n"
+                        + "se conservarán en el informe de ventas.",
+                "Confirmar",
                 JOptionPane.YES_NO_OPTION);
 
         if (respuesta != JOptionPane.YES_OPTION) {
@@ -207,7 +241,9 @@ public class VentanaPrincipal extends JFrame {
         }
         try {
 
-            PeliculasBD.borrarPelicula(pelicula.getId());
+            PeliculasBD.retirarPelicula(pelicula.getId());
+
+            //Quitamos de la memoria sus sesiones y la película, para que desaparezcan de la cartelera
             for (int i = datos.getSesiones().size() - 1;
                     i >= 0; i--) {
 
@@ -227,11 +263,12 @@ public class VentanaPrincipal extends JFrame {
             actualizarResumen();
             JOptionPane.showMessageDialog(
                     this,
-                    "Película eliminada correctamente");
+                    "Película retirada de la cartelera.\n"
+                            + "Puedes volver a ponerla en Películas > Películas retiradas.");
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Error al eliminar la película:\n"
+                    "Error al retirar la película:\n"
                             + ex.getMessage(),
                     "Error de base de datos",
                     JOptionPane.ERROR_MESSAGE);
@@ -239,6 +276,11 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void prepararTeclaSupr() {
+        //La tecla Supr solo funciona para el programador
+        if (!usuario.isProgramador()) {
+            return;
+        }
+
         cartelera.getTabla().addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -247,6 +289,26 @@ public class VentanaPrincipal extends JFrame {
                 }
             }
         });
+    }
+
+    //Abre la ventana de películas retiradas. Si se ha reactivado alguna, recargamos la cartelera
+    private void verPeliculasRetiradas() {
+        VentanaRetiradas ventana = new VentanaRetiradas(this);
+        ventana.setVisible(true);
+
+        if (ventana.hayCambios()) {
+            recargarCartelera();
+        }
+    }
+
+    //Vuelve a leer los datos de la base de datos y crea la cartelera de nuevo
+    private void recargarCartelera() {
+        datos = new DatosParaCines();
+        cartelera = new PanelCartelera(datos.getSesiones());
+        prepararClicDerecho();
+        prepararTeclaSupr();
+        setCartelera(cartelera);
+        actualizarResumen();
     }
 
     private void acercaDe() {
@@ -266,13 +328,7 @@ public class VentanaPrincipal extends JFrame {
 
         try {
             GestorBD.restablecerDatos();
-
-            datos = new DatosParaCines();
-            cartelera = new PanelCartelera(datos.getSesiones());
-            prepararClicDerecho();
-            prepararTeclaSupr();
-            setCartelera(cartelera);
-            actualizarResumen();
+            recargarCartelera();
 
             JOptionPane.showMessageDialog(this, "Los datos se han restablecido correctamente.",
                     "Restablecer datos", JOptionPane.INFORMATION_MESSAGE);
@@ -281,6 +337,31 @@ public class VentanaPrincipal extends JFrame {
                     "No se han podido restablecer los datos:\n" + e.getMessage(),
                     "Error de base de datos", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    //Cierra esta ventana y vuelve a la de inicio de sesión sin salir del programa
+    private void cerrarSesion() {
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Quieres cerrar la sesión de " + usuario.getNombre() + "?",
+                "Cerrar sesión", JOptionPane.YES_NO_OPTION);
+
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        hiloReloj.interrupt(); // paramos el reloj de esta ventana
+        dispose();
+
+        Usuario nuevoUsuario = VentanaLogin.pedirUsuario();
+
+        if (nuevoUsuario == null) {
+            // Han cerrado el login sin entrar: salimos del programa
+            GestorBD.desconectar();
+            System.exit(0);
+        }
+
+        VentanaPrincipal nueva = new VentanaPrincipal(new DatosParaCines(), nuevoUsuario);
+        nueva.setVisible(true);
     }
 
     private void confirmarSalida() {
@@ -292,7 +373,7 @@ public class VentanaPrincipal extends JFrame {
         );
 
         if (respuesta == JOptionPane.YES_OPTION) {
-            GestorBD.desconectar(); 
+            GestorBD.desconectar();
             System.exit(0);
         }
     }

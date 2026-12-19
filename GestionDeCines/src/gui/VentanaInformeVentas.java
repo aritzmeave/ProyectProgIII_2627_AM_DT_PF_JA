@@ -21,6 +21,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -38,6 +39,7 @@ public class VentanaInformeVentas extends JFrame {
 
     private JPanel panelEstadisticas;
     private JPanel panelPeliculas;
+    private JCheckBox chkRetiradas;
 
     private Color azulOscuro = new Color(31, 45, 65);
     private Color azul = new Color(45, 115, 190);
@@ -89,8 +91,18 @@ public class VentanaInformeVentas extends JFrame {
             }
         });
 
+        chkRetiradas = new JCheckBox("Mostrar películas retiradas", true);
+        chkRetiradas.setOpaque(false);
+        chkRetiradas.setForeground(Color.WHITE);
+        chkRetiradas.addActionListener(e -> cargarInforme());
+
+        JPanel panelDerecho = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+        panelDerecho.setOpaque(false);
+        panelDerecho.add(chkRetiradas);
+        panelDerecho.add(botonActualizar);
+
         cabecera.add(textos, BorderLayout.WEST);
-        cabecera.add(botonActualizar, BorderLayout.EAST);
+        cabecera.add(panelDerecho, BorderLayout.EAST);
 
         principal.add(cabecera, BorderLayout.NORTH);
 
@@ -128,8 +140,8 @@ public class VentanaInformeVentas extends JFrame {
 
         try {
 
-            ArrayList<Object[]> informe = ConsultasBD.obtenerInformeVentas();
-            ArrayList<Pelicula> peliculas = ConsultasBD.obtenerPeliculas();
+        	ArrayList<Object[]> informe = ConsultasBD.obtenerInformeVentas(chkRetiradas.isSelected());
+            ArrayList<Pelicula> peliculas = ConsultasBD.obtenerTodasLasPeliculas();
 
             int totalEntradas = 0;
             double totalRecaudacion = 0;
@@ -184,7 +196,8 @@ public class VentanaInformeVentas extends JFrame {
                 String titulo = (String) fila[0];
                 int entradas = ((Number) fila[1]).intValue();
                 double recaudacion = ((Number) fila[2]).doubleValue();
-
+                boolean activa = (Boolean) fila[3];
+                
                 Pelicula peliculaEncontrada = null;
 
                 for (Pelicula pelicula : peliculas) {
@@ -200,7 +213,8 @@ public class VentanaInformeVentas extends JFrame {
                         titulo,
                         entradas,
                         recaudacion,
-                        mayorRecaudacion
+                        mayorRecaudacion,
+                        activa
                 );
 
                 panelPeliculas.add(tarjeta);
@@ -253,7 +267,8 @@ public class VentanaInformeVentas extends JFrame {
             String titulo,
             int entradas,
             double recaudacion,
-            double mayorRecaudacion) {
+            double mayorRecaudacion,
+            boolean activa) {
 
         JPanel tarjeta = new JPanel(new BorderLayout(20, 0));
         tarjeta.setBackground(Color.WHITE);
@@ -278,6 +293,11 @@ public class VentanaInformeVentas extends JFrame {
         nombre.setFont(new Font("Arial", Font.BOLD, 17));
         nombre.setForeground(azulOscuro);
         nombre.setAlignmentX(LEFT_ALIGNMENT);
+       
+        if (!activa) {
+            nombre.setText(titulo + "  (retirada)");
+            nombre.setForeground(Color.GRAY);
+        }
 
         JLabel ventas = new JLabel("Entradas vendidas: " + entradas);
         ventas.setFont(new Font("Arial", Font.PLAIN, 13));
@@ -376,7 +396,7 @@ public class VentanaInformeVentas extends JFrame {
     private String formatearPrecio(double cantidad) {
 
         return String.format(
-                new Locale("es", "ES"),
+                Locale.of("es", "ES"),
                 "%.2f €",
                 cantidad
         );
