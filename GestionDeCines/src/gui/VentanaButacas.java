@@ -302,6 +302,19 @@ public class VentanaButacas extends JFrame {
         dialogoPago = new DialogoPago(this, seleccionadas, total, sesion.getId());
         dialogoPago.setVisible(true);
 
+        if (dialogoPago.isCompraCanceladaPorFallos()) {
+
+            if (hilo != null && hilo.isAlive()) {
+                hilo.interrupt();
+            }
+
+            liberarButacasSeleccionadas();
+            pintarButacas();
+            actualizarTotal();
+            dispose();
+            return;
+        }
+        
         if (!dialogoPago.isPagoRealizado()) {
             return;
         }
