@@ -331,7 +331,11 @@ public class VentanaButacas extends JFrame {
                 seleccionadas,
                 (seleccionadas == 1 ? "entrada" : "entradas"),
                 total);
-        JOptionPane.showMessageDialog(this, mensaje, "Compra confirmada", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(
+                this, mensaje,
+                "Compra confirmada", JOptionPane.INFORMATION_MESSAGE);
+        DialogoTicket ticket = new DialogoTicket( this, sesion, listaSeleccionadas);
+        ticket.setVisible(true);
         dispose();
     }
     public static void main(String[] args) {
