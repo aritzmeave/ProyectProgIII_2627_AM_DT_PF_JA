@@ -288,22 +288,17 @@ public class VentanaButacas extends JFrame {
         }
 
         int seleccionadas = listaSeleccionadas.size();
-
         if (seleccionadas == 0) {
             JOptionPane.showMessageDialog(this, "Debes seleccionar al menos una butaca.", "Aviso",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
-
         double total = seleccionadas * sesion.getPrecio();
 
-        // 1. Abrimos la pasarela de pago modal
-        
         dialogoPago = new DialogoPago(this, seleccionadas, total, sesion.getId());
         dialogoPago.setVisible(true);
 
         if (dialogoPago.isCompraCanceladaPorFallos()) {
-
             if (hilo != null && hilo.isAlive()) {
                 hilo.interrupt();
             }
@@ -319,32 +314,26 @@ public class VentanaButacas extends JFrame {
             return;
         }
 
-        // 2. Guardamos en la base de datos con transacción
         boolean guardadoOK = EntradasBD.guardarEntradas(sesion, listaSeleccionadas);
         if (!guardadoOK) {
             return;
         }
-
-        // 3. Marcamos como OCUPADA y paramos el temporizador
         for (Butaca butaca : listaSeleccionadas) {
             butaca.setEstado(EstadoButaca.OCUPADA);
         }
-
+        
         if (hilo != null && hilo.isAlive()) {
             hilo.interrupt();
         }
 
         pintarButacas();
-
         String mensaje = String.format("Pago completado y guardado en BD.\n%d %s: %.2f €",
                 seleccionadas,
                 (seleccionadas == 1 ? "entrada" : "entradas"),
                 total);
-
         JOptionPane.showMessageDialog(this, mensaje, "Compra confirmada", JOptionPane.INFORMATION_MESSAGE);
         dispose();
     }
-
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             DatosParaCines datos = new DatosParaCines();
