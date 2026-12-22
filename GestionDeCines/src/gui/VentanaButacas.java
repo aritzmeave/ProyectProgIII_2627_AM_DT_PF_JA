@@ -298,7 +298,8 @@ public class VentanaButacas extends JFrame {
         double total = seleccionadas * sesion.getPrecio();
 
         // 1. Abrimos la pasarela de pago modal
-        dialogoPago = new DialogoPago(this, seleccionadas, total);
+        
+        dialogoPago = new DialogoPago(this, seleccionadas, total, sesion.getId());
         dialogoPago.setVisible(true);
 
         if (!dialogoPago.isPagoRealizado()) {
